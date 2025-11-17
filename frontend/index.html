@@ -1,0 +1,421 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House Keeping</title>
+    <link rel="stylesheet" href="css/bootstrap-custom.css">
+
+    <style>
+        [v-cloak] {
+        display: none !important;
+        }
+
+        .table-container {
+        padding: 20px;
+        background: #fffaf0;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+
+        min-height: 380px; 
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        }
+
+        table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-family: Arial, sans-serif;
+        table-layout: fixed;
+        
+        }
+
+        th, td {
+        padding: 12px 16px;
+        border-bottom: 1px solid #ddd;
+        }
+
+        th {
+        background-color: #f2c77d;  
+        }
+
+        tr:hover {
+        background-color: #fff1d6;
+        }
+
+        /* 🔘 Button styles */
+        .icon-btn {
+        border: none;
+        background: none;
+        padding: 6px;
+        border-radius: 6px;
+        transition: background-color 0.2s, transform 0.2s;
+        cursor: pointer;
+        }
+
+        .icon-btn img {
+        width: 30px;
+        height: 30px;
+        }
+
+        .header-btn:hover {
+        background-color: rgba(255, 230, 150, 0.5);
+        transform: scale(1.01);
+        transition: 0.2s;
+        }
+
+        /* 🟢 Edit hover */
+        .icon-btn.edit-btn:hover {
+        background-color: rgba(0, 200, 0, 0.15);
+        transform: scale(1.1);
+        }
+
+        /* 🔴 Delete hover overlay effect */
+        .icon-btn.delete-btn:hover {
+        background-color: rgba(255, 0, 0, 0.15);
+        transform: scale(1.1);
+        }
+
+        .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        }
+
+        .popup-box {
+        background: #fff8e1;
+        padding: 20px;
+        border-radius: 10px;
+        width: 300px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        text-align: center;
+        }
+
+        .popup-box input {
+        width: 90%;
+        margin-bottom: 10px;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        }
+
+        .popup-btn {
+        padding: 8px 14px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        }
+
+        .popup-btn.confirm {
+        background-color: #4CAF50;
+        color: white;
+        }
+
+        .popup-btn.cancel {
+        background-color: #f44336;
+        color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="w-100p h-100p d-flex fd-column" style="position: fixed;">
+        <!-- Header -->
+        <div class="w-100p h-10p d-flex" style="background-color:rgb(245, 178, 98)">
+            <div class="w-100p h-100p fs-30 d-flex ai-center mg-l-30 bs-bb" style="font-family: Arial, sans-serif;">
+                House Keeping Record
+            </div>
+
+            <!-- Search bar -->
+            <div class="w-100p h-100p d-flex-center" style="width: 200%;">
+                <input 
+                    v-model="searchQuery"
+                    @keyup.enter="searchStudents"
+                    class="w-80p h-50p br-10 pd-l-10 bs-bb" 
+                    type="text"
+                    placeholder="Search by name..."
+                >
+                <button class="icon-btn header-btn" @click="searchStudents">
+                    <img src="icon/search.svg" alt="Search">
+                </button>
+            </div>
+
+            <!-- Add new student button -->
+            <div class="w-100p h-100p d-flex ai-center jc-end mg-r-30 bs-bb">
+                <button class="icon-btn header-btn d-flex" @click="openAddPopup">
+                    <img src="icon/add.svg" alt="Add Student">
+                </button>
+            </div>
+        </div>
+
+        <!-- Pop up add box -->
+        <div v-cloak v-if="showAddPopup" class="popup-overlay">
+            <div class="popup-box">
+                <div class="mg-b-15 fs-20">Add New Student</div>
+
+                <input 
+                v-model="newStudent.name"
+                type="text"
+                placeholder="Enter Student Name">
+
+                <input 
+                v-model="newStudent.studentId"
+                type="text"
+                placeholder="Student ID">
+
+                <div class="popup-btn d-flex">
+                    <div class="w-100p d-flex jc-start">
+                        <button class="popup-btn confirm bg-green" 
+                        @click="addStudent">
+                        Save
+                        </button>
+                    </div>
+                    <div class="w-100p d-flex jc-end">
+                        <button class="popup-btn cancel bg-red" @click="closePopup">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pop up edit box -->
+        <div v-cloak v-if="showEditPopup" class="popup-overlay">
+            <div class="popup-box">
+                <div class="mg-b-15 fs-20">Edit Student's Info</div>
+
+                <input 
+                v-model="newStudent.name"
+                type="text"
+                placeholder="Enter Student Name">
+
+                <input 
+                v-model="newStudent.studentId"
+                type="text"
+                placeholder="Student ID">
+
+                <div class="popup-btn d-flex">
+                    <div class="w-100p d-flex jc-start">
+                        <button class="popup-btn confirm bg-green" @click="updateStudent">Save</button>
+                    </div>
+                    <div class="w-100p d-flex jc-end">
+                        <button class="popup-btn cancel bg-red" @click="closePopup">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Body content -->
+        <div class="w-100p h-100p pd-10 bs-bb" style="background-color: #fad493;">
+            <!-- Table of student info -->
+            <div class="table-container d-flex fd-column">
+                <table>
+                    <thead>
+                        <tr>
+                        <th>Name</th>
+                        <th>Student ID</th>
+                        <th>Last Update</th>
+                        <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="s in students" :key="s.id">
+                        <td>{{ s.name }}</td>
+                        <td>{{ s.studentId }}</td>
+                        <td>{{ formatDate(s.updatedAt) }}</td>
+                        <td class="action-buttons">
+                            <button class="icon-btn edit-btn" @click="openEditPopup(s)">
+                                ✏️
+                            </button>
+                            <button class="icon-btn delete-btn" @click="deleteStudent(s.id)">
+                                🗑️
+                            </button>
+                        </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Pagination controls -->
+                <div class="pagination d-flex jc-center mg-t-10">
+                    <button class="icon-btn prev-btn mg-r-10"
+                        @click="prevPage" 
+                        :disabled="currentPage === 1">
+                        <img src="icon/left3.svg" alt="Prev">
+                    </button>
+
+                    <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+                    <button class="icon-btn next-btn mg-l-10"
+                        @click="nextPage" 
+                        :disabled="currentPage === totalPages">
+                        <img src="icon/right3.svg" alt="Next">
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script>
+        const app = Vue.createApp({
+        data() {
+            return {
+                students: [],
+                searchQuery: "",
+                showAddPopup: false,
+                showEditPopup: false,
+                isEditMode: false,
+                selectedId: null,
+                newStudent: { name: '', studentId: '' }, // form data
+                totalPages: 1,
+                currentPage: 1,
+                itemsPerPage: 5,
+            };
+        },
+    
+        methods: {
+            async fetchStudents() {
+                const res = await fetch(
+                    `http://localhost:8080/students?pageNo=${this.currentPage}&pageSize=${this.itemsPerPage}`
+                );
+                const json = await res.json();
+
+                if (res.ok) {
+                    // Spring returns data inside `data.content`
+                    this.students = json.data.content;
+                    this.totalPages = json.data.totalPages;
+                } else {
+                    alert("Failed to fetch students!");
+                }
+            },
+            async nextPage() {
+                if (this.currentPage < this.totalPages) {
+                    this.currentPage++;
+                    await this.fetchStudents();
+                }
+            },
+            async prevPage() {
+                if (this.currentPage > 1) {
+                    this.currentPage--;
+                    await this.fetchStudents();
+                }
+            },
+            async searchStudents() {
+                if (!this.searchQuery.trim()) {
+                    this.fetchStudents();
+                    return;
+                }
+
+                // if searchQuery is all digits → search by studentId
+                const isNumber = /^\d+$/.test(this.searchQuery);
+                const param = isNumber
+                    ? `studentId=${this.searchQuery}`
+                    : `name=${this.searchQuery}`;
+
+                const res = await fetch(`http://localhost:8080/students/search?${param}`);
+                const json = await res.json();
+
+                if (json.success && json.data.length > 0) {
+                    this.students = json.data;
+                } else {
+                    this.students = [];
+                    alert("No results found!");
+                }
+            },
+            openAddPopup() {
+                this.isEditMode = false;
+                this.newStudent = { name: "", studentId: "" };
+                this.showAddPopup = true;
+            },
+            openEditPopup(student) {
+                this.isEditMode = true;
+                this.selectedId = student.id;
+                this.newStudent = { name: student.name, studentId: student.studentId };
+                this.showEditPopup  = true;
+            },
+            closePopup() {
+                this.showAddPopup = false;
+                this.showEditPopup = false;
+                this.newStudent = { name: "", studentId: "" };
+                this.selectedId = null;
+            },
+            async addStudent() {
+                if (!this.newStudent.name || !this.newStudent.studentId) {
+                    alert("Please fill all fields!");
+                    return;
+                }
+
+                const res = await fetch("http://localhost:8080/students", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(this.newStudent)
+                });
+
+                if (res.ok) {
+                    alert("Student added successfully!");
+                    this.closePopup();
+                    this.fetchStudents(); // refresh table
+                } else {
+                    alert("Failed to add student.");
+                }
+            },
+            async updateStudent() {
+                if (!this.newStudent.name || !this.newStudent.studentId) {
+                    alert("Please fill all fields!");
+                    return;
+                }
+
+                const res = await fetch(`http://localhost:8080/students/${this.selectedId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(this.newStudent)
+                });
+
+                if (res.ok) {
+                    alert("Student update successfully!");
+                    this.closePopup();
+                    this.fetchStudents(); // refresh table
+                } else {
+                    alert("Failed to update student.");
+                }
+            },
+            async deleteStudent(id) {
+                if (!confirm("Are you sure you want to delete this student?")) return;
+
+                const res = await fetch(`http://localhost:8080/students/${id}`, {
+                    method: "DELETE"
+                });
+
+                if (res.ok) {
+                    alert("Student deleted successfully!");
+                    this.fetchStudents(); // refresh list
+                } else {
+                    alert("Failed to delete student.");
+                }
+            },
+            formatDate(dateString) {
+                const d = new Date(dateString);
+                // Format: 28 Oct 2025, 13:15
+                return d.toLocaleString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+            }
+        },
+        mounted() {
+            this.fetchStudents();
+        }
+        }); 
+        app.mount("#app");
+    </script>
+
+</body>
+</html>
